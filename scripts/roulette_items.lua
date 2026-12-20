@@ -1,0 +1,82 @@
+local G = _G
+
+local BLOCKLIST = {
+	blueprint = true,
+	carnival_prizeticket = true,
+}
+
+local GetInventoryItemAtlas = rawget(G, "GetInventoryItemAtlas")
+local GetInventoryItemAtlas_Internal = rawget(G, "GetInventoryItemAtlas_Internal")
+
+local function Blocked(name)
+	if BLOCKLIST[name] then return true end
+	if name:find("_placer") or name:find("_fx") or name:find("fx_")
+		or name:find("blueprint") or name:find("_ghost") then
+		return true
+	end
+	return false
+end
+
+-- imagename уже содержит ".tex". second arg = no_fallback,
+-- иначе GetInventoryItemAtlas всегда вернёт inventoryimages4.xml.
+-- Internal проверяет только 4 стандартных атласа и НЕ смотрит реестр скинов/модов
+local function ResolveAtlas(imagename)
+	if type(imagename) ~= "string" then return nil end
+	if GetInventoryItemAtlas_Internal then
+		local ok, atlas = pcall(GetInventoryItemAtlas_Internal, imagename, true)
+		return ok and atlas or nil
+	end
+	if not GetInventoryItemAtlas then return nil end
+	local ok, atlas = pcall(GetInventoryItemAtlas, imagename, true)
+	return ok and atlas or nil
+end
+
+local function HasIcon(imagename)
+	return ResolveAtlas(imagename) ~= nil
+end
+
+local function BuildPool()
+	local pool, seen = {}, {}
+	local recipes = rawget(G, "AllRecipes") or {}
+
+	-- Рецепты: используем recipe.image, а не имя рецепта — у части рецептов иконка отличается
+	for name, recipe in pairs(recipes) do
+		if type(name) == "string" and not seen[name] and not Blocked(name) then
+			local image = type(recipe) == "table" and recipe.image or nil
+			if type(image) ~= "string" then image = name .. ".tex" end
+			if HasIcon(image) then
+				seen[name] = true
+				table.insert(pool, { name = name, image = image })
+			end
+		end
+	end
+
+	-- Остальные префабы из API, но только с реальной инвентарной иконкой
+	for name, _ in pairs(rawget(G, "Prefabs") or {}) do
+		if type(name) == "string" and not seen[name] and not Blocked(name) then
+			local image = name .. ".tex"
+			if HasIcon(image) then
+				seen[name] = true
+				table.insert(pool, { name = name, image = image })
+			end
+		end
+	end
+
+	table.sort(pool, function(a, b) return a.name < b.name end)
+
+	-- Запасной пул из предметов, чьи иконки точно есть в inventoryimages1-3
+	if #pool == 0 then
+		for _, name in ipairs({
+			"twigs", "flint", "cutgrass", "log", "rocks", "goldnugget", "berries", "spear",
+		}) do
+			table.insert(pool, { name = name, image = name .. ".tex" })
+		end
+	end
+
+	return pool
+end
+
+return {
+	BuildPool = BuildPool,
+	ResolveAtlas = ResolveAtlas,
+}

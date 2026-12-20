@@ -1,0 +1,9 @@
+# Local build/cache files
+dist/
+*.zip
+*.log
+.DS_Store
+Thumbs.db
+
+# Lua cache
+*.luac
