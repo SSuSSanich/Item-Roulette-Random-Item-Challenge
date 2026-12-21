@@ -5,11 +5,27 @@ local BLOCKLIST = {
 	carnival_prizeticket = true,
 }
 
+-- armor_ruins_tusk и т.п. — это скины из PREFAB_SKINS. Они зарегистрированы
+-- обычными prefab-ами с инвентарными иконками, поэтому без явного фильтра
+-- попадают в общий пул вместе с настоящими предметами.
+local SKINS = {}
+local prefabskins = rawget(G, "PREFAB_SKINS")
+if type(prefabskins) == "table" then
+	for _, names in pairs(prefabskins) do
+		if type(names) == "table" then
+			for _, skin in pairs(names) do
+				if type(skin) == "string" then SKINS[skin] = true end
+			end
+		end
+	end
+end
+
 local GetInventoryItemAtlas = rawget(G, "GetInventoryItemAtlas")
 local GetInventoryItemAtlas_Internal = rawget(G, "GetInventoryItemAtlas_Internal")
 
 local function Blocked(name)
 	if BLOCKLIST[name] then return true end
+	if SKINS[name] then return true end
 	if name:find("_placer") or name:find("_fx") or name:find("fx_")
 		or name:find("blueprint") or name:find("_ghost") then
 		return true
@@ -19,7 +35,7 @@ end
 
 -- imagename уже содержит ".tex". second arg = no_fallback,
 -- иначе GetInventoryItemAtlas всегда вернёт inventoryimages4.xml.
--- Internal проверяет только 4 стандартных атласа и НЕ смотрит реестр скинов/модов
+-- Internal проверяет только 4 стандартных атласа; скины отсекаются выше через SKINS
 local function ResolveAtlas(imagename)
 	if type(imagename) ~= "string" then return nil end
 	if GetInventoryItemAtlas_Internal then
