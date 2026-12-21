@@ -11,6 +11,7 @@ local pcall = pcall or G.pcall
 local BLOCKLIST = {
 	blueprint = true,
 	carnival_prizeticket = true,
+	item = true,
 }
 
 -- armor_ruins_tusk и т.п. — это скины из PREFAB_SKINS. Они зарегистрированы

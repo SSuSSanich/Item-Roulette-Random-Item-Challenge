@@ -33,6 +33,10 @@ local function PrettyName(name)
 		local v = rawget(names, string.upper(s))
 		if type(v) == "string" and v ~= "" then return v end
 	end
+	s = s:gsub("^%s+", ""):gsub("%s+$", "")
+	if s == "" or s:lower() == "item" then
+		return "Unknown Item"
+	end
 	s = s:gsub("_", " ")
 	s = s:gsub("(%S)(%S*)", function(a, b)
 		return string.upper(a) .. string.lower(b)
@@ -85,8 +89,8 @@ local RouletteScreen = Class(Screen, function(self)
 		self.title_bg:SetSize(520, 130)
 	end
 
-	self.title = self.root:AddChild(Text(FONT_TITLE, 44, "Item Roulette", GOLD))
-	self.title:SetPosition(0, 252)
+		self.title = self.root:AddChild(Text(FONT_TITLE, 44, "Item Roulette", GOLD))
+		self.title:SetPosition(0, 244)
 
 	self.hint = self.root:AddChild(Text(FONT_BODY, 18,
 		"8 items from " .. tostring(#self.pool) .. "  •  SPIN or R", DIM))
@@ -156,7 +160,7 @@ local RouletteScreen = Class(Screen, function(self)
 	local name_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/title_plaque.xml")) and "images/ui/title_plaque.xml" or "images/global.xml"
 	local name_tex = name_atlas == "images/ui/title_plaque.xml" and "title_plaque.tex" or "square.tex"
 	self.result_name_bg = self.result_root:AddChild(Image(name_atlas, name_tex))
-	self.result_name_bg:SetPosition(0, -92)
+		self.result_name_bg:SetPosition(0, -96)
 	self.result_name_bg._uses_plaque = (name_atlas == "images/ui/title_plaque.xml")
 	if not self.result_name_bg._uses_plaque then
 		self.result_name_bg:SetSize(260, 44)
@@ -166,8 +170,8 @@ local RouletteScreen = Class(Screen, function(self)
 	end
 	self.result_name_bg:Hide()
 
-	self.result_name = self.result_root:AddChild(Text(FONT_TITLE, 30, "", WHITE))
-	self.result_name:SetPosition(0, -90)
+		self.result_name = self.result_root:AddChild(Text(FONT_TITLE, 26, "", WHITE))
+		self.result_name:SetPosition(0, -94)
 	self.result_name:Hide()
 
 	self.spinbtn = self.root:AddChild(TEMPLATES.StandardButton(
@@ -213,11 +217,11 @@ function RouletteScreen:ShowResult(slot)
 	self.result_name:SetString(label)
 	self.result_name:SetColour(unpack(WHITE))
 	local w = self.result_name:GetRegionSize()
-	local bg_w = math.max(220, math.min(420, (w or 120) + 70))
+		local bg_w = math.max(260, math.min(460, (w or 120) + 120))
 	if self.result_name_bg._uses_plaque then
-		self.result_name_bg:SetSize(bg_w + 60, 72)
+		self.result_name_bg:SetSize(bg_w + 40, 76)
 	else
-		self.result_name_bg:SetSize(bg_w, 44)
+		self.result_name_bg:SetSize(bg_w, 46)
 	end
 	self.result_name_bg:Show()
 	self.result_name:Show()
