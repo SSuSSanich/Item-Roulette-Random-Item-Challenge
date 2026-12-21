@@ -22,6 +22,7 @@ end
 
 local GetInventoryItemAtlas = rawget(G, "GetInventoryItemAtlas")
 local GetInventoryItemAtlas_Internal = rawget(G, "GetInventoryItemAtlas_Internal")
+local pcall_fn = rawget(G, "pcall") or pcall
 
 local function Blocked(name)
 	if BLOCKLIST[name] then return true end
@@ -39,11 +40,11 @@ end
 local function ResolveAtlas(imagename)
 	if type(imagename) ~= "string" then return nil end
 	if GetInventoryItemAtlas_Internal then
-		local ok, atlas = pcall(GetInventoryItemAtlas_Internal, imagename, true)
+		local ok, atlas = pcall_fn(GetInventoryItemAtlas_Internal, imagename, true)
 		return ok and atlas or nil
 	end
 	if not GetInventoryItemAtlas then return nil end
-	local ok, atlas = pcall(GetInventoryItemAtlas, imagename, true)
+	local ok, atlas = pcall_fn(GetInventoryItemAtlas, imagename, true)
 	return ok and atlas or nil
 end
 

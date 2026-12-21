@@ -18,7 +18,8 @@ end)
 
 -- Кнопка в HUD, чтобы крутить прямо в игре
 AddClassPostConstruct("screens/playerhud", function(self)
-	local ok, TEMPLATES = pcall(G.require, "widgets/redux/templates")
+	local pcall_fn = rawget(G, "pcall") or pcall
+	local ok, TEMPLATES = pcall_fn(G.require, "widgets/redux/templates")
 	if not ok or not TEMPLATES or not TEMPLATES.StandardButton then return end
 
 	local btn = TEMPLATES.StandardButton(OpenRoulette, "Roulette", { 110, 42 })
