@@ -1,7 +1,7 @@
 name = "Item Roulette – Random Item Challenge"
 description = "Кнопка в главном меню и в HUD открывает колесо с 8 случайными предметами из AllRecipes/Prefabs. SPIN или клавиша R."
 author = "Susanich"
-version = "0.1.0"
+version = "0.1.1"
 
 icon_atlas = "modicon.xml"
 icon = "modicon.tex"

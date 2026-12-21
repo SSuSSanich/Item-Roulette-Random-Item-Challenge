@@ -1,4 +1,14 @@
 local G = _G
+local rawget = rawget or G.rawget
+local type = type or G.type
+local pairs = pairs or G.pairs
+local ipairs = ipairs or G.ipairs
+local tostring = tostring or G.tostring
+local string = string or G.string
+local math = math or G.math
+local table = table or G.table
+local unpack = unpack or G.unpack or (table and table.unpack)
+local Class = Class or G.Class
 
 local Screen = G.require("widgets/screen")
 local Widget = G.require("widgets/widget")
@@ -11,8 +21,28 @@ local ResolveAtlas = RouletteItems.ResolveAtlas
 
 local GOLD = { 1, 0.82, 0.28, 1 }
 local WHITE = { 1, 1, 1, 1 }
+local DIM = { 0.85, 0.85, 0.85, 1 }
 local FONT_TITLE = rawget(G, "HEADERFONT") or rawget(G, "DEFAULTFONT") or "opensans"
 local FONT_BODY = rawget(G, "DEFAULTFONT") or rawget(G, "HEADERFONT") or "opensans"
+local FONT_UI = rawget(G, "UIFONT") or FONT_BODY
+
+local function PrettyName(name)
+	local s = tostring(name or "")
+	local names = rawget(G, "STRINGS") and G.STRINGS.NAMES
+	if names then
+		local v = rawget(names, string.upper(s))
+		if type(v) == "string" and v ~= "" then return v end
+	end
+	s = s:gsub("^%s+", ""):gsub("%s+$", "")
+	if s == "" or s:lower() == "item" then
+		return "Unknown Item"
+	end
+	s = s:gsub("_", " ")
+	s = s:gsub("(%S)(%S*)", function(a, b)
+		return string.upper(a) .. string.lower(b)
+	end)
+	return s
+end
 
 local RouletteScreen = Class(Screen, function(self)
 	Screen._ctor(self, "ItemRouletteScreen")
@@ -48,20 +78,33 @@ local RouletteScreen = Class(Screen, function(self)
 	self.root:SetHAnchor(G.ANCHOR_MIDDLE)
 	self.root:SetScaleMode(G.SCALEMODE_PROPORTIONAL)
 
-	self.title = self.root:AddChild(Text(FONT_TITLE, 42, "Item Roulette", GOLD))
-	self.title:SetPosition(0, 245)
+	local title_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/title_plaque.xml")) and "images/ui/title_plaque.xml" or "images/global.xml"
+	local title_tex = title_atlas == "images/ui/title_plaque.xml" and "title_plaque.tex" or "square.tex"
+	self.title_bg = self.root:AddChild(Image(title_atlas, title_tex))
+	self.title_bg:SetPosition(0, 246)
+	if title_atlas == "images/global.xml" then
+		self.title_bg:SetSize(420, 74)
+		self.title_bg:SetTint(0.08, 0.08, 0.08, 0.72)
+	else
+		self.title_bg:SetSize(520, 130)
+	end
 
-	self.hint = self.root:AddChild(Text(FONT_BODY, 22,
-		"8 предметов из " .. tostring(#self.pool) .. "  |  SPIN или R", WHITE))
-	self.hint:SetPosition(0, 210)
+		self.title = self.root:AddChild(Text(FONT_TITLE, 44, "Item Roulette", GOLD))
+		self.title:SetPosition(0, 244)
 
-	-- Подсветка активного сегмента (добавлена до иконок, чтобы быть позади)
+	self.hint = self.root:AddChild(Text(FONT_BODY, 18,
+		"8 items from " .. tostring(#self.pool) .. "  •  SPIN or R", DIM))
+	self.hint:SetHAlign(G.ANCHOR_LEFT)
+	self.hint:SetVAlign(G.ANCHOR_BOTTOM)
+	self.hint:SetPosition(-430, -300)
+
+	-- Подсветка активного сегмента (позади иконок)
 	self.highlight = self.root:AddChild(Image("images/global.xml", "square.tex"))
 	self.highlight:SetSize(92, 92)
-	self.highlight:SetTint(1, 0.75, 0.2, 0.5)
+	self.highlight:SetTint(1, 0.75, 0.2, 0.45)
 
-	self.arrow = self.root:AddChild(Text(FONT_TITLE, 44, "V", GOLD))
-	self.arrow:SetPosition(0, 176)
+	self.arrow = self.root:AddChild(Text(FONT_TITLE, 40, "▼", GOLD))
+	self.arrow:SetPosition(0, 178)
 
 	self.icons = {}
 	for i = 1, 8 do
@@ -78,23 +121,67 @@ local RouletteScreen = Class(Screen, function(self)
 		if atlas then
 			icon:SetTexture(atlas, tex)
 		else
-			-- Иконки нет — показываем нейтральную заглушку, а не белый квадрат
 			icon:SetTint(0.35, 0.35, 0.35, 1)
 		end
 
 		table.insert(self.icons, { icon = icon, x = x, y = y })
 	end
 
-	self.result = self.root:AddChild(Text(FONT_TITLE, 34, "-", WHITE))
-	self.result:SetPosition(0, -8)
+	-- Результат: карточка в центре, появляется с pop-анимацией
+	self.result_root = self.root:AddChild(Widget("RESULT"))
+	self.result_root:SetPosition(0, -10)
+	self.result_root:Hide()
+
+	local frame_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/result_frame.xml")) and "images/ui/result_frame.xml" or "images/global.xml"
+	local frame_tex = frame_atlas == "images/ui/result_frame.xml" and "result_frame.tex" or "square.tex"
+	local glow_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/result_glow.xml")) and "images/ui/result_glow.xml" or "images/global.xml"
+	local glow_tex = glow_atlas == "images/ui/result_glow.xml" and "result_glow.tex" or "square.tex"
+
+	self.result_glow = self.result_root:AddChild(Image(glow_atlas, glow_tex))
+	self.result_glow:SetSize(190, 190)
+	if glow_atlas == "images/global.xml" then
+		self.result_glow:SetTint(1, 0.82, 0.25, 0.18)
+	end
+
+	self.result_bg = self.result_root:AddChild(Image("images/global.xml", "square.tex"))
+	self.result_bg:SetSize(118, 118)
+	self.result_bg:SetTint(0.08, 0.08, 0.08, 0.78)
+
+	self.result_frame = self.result_root:AddChild(Image(frame_atlas, frame_tex))
+	self.result_frame:SetSize(170, 170)
+	if frame_atlas == "images/global.xml" then
+		self.result_frame:SetTint(1, 0.82, 0.28, 0.18)
+	end
+
+	self.result_icon = self.result_root:AddChild(Image("images/global.xml", "square.tex"))
+	self.result_icon:SetSize(96, 96)
+	self.result_icon:SetClickable(false)
+
+	local name_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/title_plaque.xml")) and "images/ui/title_plaque.xml" or "images/global.xml"
+	local name_tex = name_atlas == "images/ui/title_plaque.xml" and "title_plaque.tex" or "square.tex"
+	self.result_name_bg = self.result_root:AddChild(Image(name_atlas, name_tex))
+		self.result_name_bg:SetPosition(0, -96)
+	self.result_name_bg._uses_plaque = (name_atlas == "images/ui/title_plaque.xml")
+	if not self.result_name_bg._uses_plaque then
+		self.result_name_bg:SetSize(260, 44)
+		self.result_name_bg:SetTint(0.08, 0.08, 0.08, 0.82)
+	else
+		self.result_name_bg:SetSize(320, 72)
+	end
+	self.result_name_bg:Hide()
+
+		self.result_name = self.result_root:AddChild(Text(FONT_TITLE, 26, "", WHITE))
+		self.result_name:SetPosition(0, -94)
+	self.result_name:Hide()
 
 	self.spinbtn = self.root:AddChild(TEMPLATES.StandardButton(
-		function() self:StartSpin() end, "SPIN", { 180, 56 }))
-	self.spinbtn:SetPosition(0, -205)
+		function() self:StartSpin() end, "SPIN", { 190, 58 }))
+	self.spinbtn:SetPosition(0, -210)
+	self.spinbtn:SetTextSize(34)
 
 	self.closebtn = self.root:AddChild(TEMPLATES.StandardButton(
-		function() self:OnClose() end, "CLOSE", { 140, 44 }))
-	self.closebtn:SetPosition(0, -265)
+		function() self:OnClose() end, "Close", { 130, 44 }))
+	self.closebtn:SetPosition(0, -272)
 
 	self:SetHighlight(1)
 end)
@@ -115,12 +202,64 @@ function RouletteScreen:Schedule(fn, delay)
 	self.tasks[task] = true
 end
 
+function RouletteScreen:ShowResult(slot)
+	local tex = slot.image
+	local atlas = ResolveAtlas(tex)
+	if atlas then
+		self.result_icon:SetTexture(atlas, tex)
+		self.result_icon:SetTint(1, 1, 1, 1)
+	else
+		self.result_icon:SetTexture("images/global.xml", "square.tex")
+		self.result_icon:SetTint(0.35, 0.35, 0.35, 1)
+	end
+
+	local label = PrettyName(slot.name)
+	self.result_name:SetString(label)
+	self.result_name:SetColour(unpack(WHITE))
+	local w = self.result_name:GetRegionSize()
+		local bg_w = math.max(260, math.min(460, (w or 120) + 120))
+	if self.result_name_bg._uses_plaque then
+		self.result_name_bg:SetSize(bg_w + 40, 76)
+	else
+		self.result_name_bg:SetSize(bg_w, 46)
+	end
+	self.result_name_bg:Show()
+	self.result_name:Show()
+
+	self.result_root:Show()
+	self.result_root:SetScale(0.15)
+
+	-- Pop-in: быстро из центра, небольшой перелёт, затем в нормальный размер
+	local steps = {
+		{ s = 0.35, d = 0.00 },
+		{ s = 0.75, d = 0.03 },
+		{ s = 1.15, d = 0.03 },
+		{ s = 1.00, d = 0.04 },
+	}
+	local t = 0
+	for _, st in ipairs(steps) do
+		t = t + st.d
+		local scale = st.s
+		self:Schedule(function()
+			if not self.inst:IsValid() then return end
+			self.result_root:SetScale(scale)
+		end, t)
+	end
+end
+
+function RouletteScreen:HideResult()
+	self.result_root:Hide()
+	self.result_root:SetScale(1)
+	if self.result_name_bg then self.result_name_bg:Hide() end
+	self.result_name:Hide()
+end
+
 function RouletteScreen:StartSpin()
 	if self.spinning then return end
 
 	self.spinning = true
 	self.spinbtn:Disable()
-	self.result:SetString("...")
+	self:HideResult()
 
 	-- Победитель и число шагов рандомятся заранее; старт считаем так,
 	-- чтобы после steps шагов подсветка гарантировано остановилась на target.
@@ -143,7 +282,8 @@ function RouletteScreen:StartSpin()
 		if step >= steps then
 			self.spinning = false
 			self.spinbtn:Enable()
-			self.result:SetString("RESULT: " .. tostring(self.slots[index].name))
+			self:ShowResult(self.slots[index])
+			G.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/research_available")
 			return
 		end
 

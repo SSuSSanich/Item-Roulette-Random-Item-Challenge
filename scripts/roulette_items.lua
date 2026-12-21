@@ -1,15 +1,41 @@
 local G = _G
+local rawget = rawget or G.rawget
+local type = type or G.type
+local pairs = pairs or G.pairs
+local ipairs = ipairs or G.ipairs
+local tostring = tostring or G.tostring
+local table = table or G.table
+local string = string or G.string
+local pcall = pcall or G.pcall
 
 local BLOCKLIST = {
 	blueprint = true,
 	carnival_prizeticket = true,
+	item = true,
 }
+
+-- armor_ruins_tusk и т.п. — это скины из PREFAB_SKINS. Они зарегистрированы
+-- обычными prefab-ами с инвентарными иконками, поэтому без явного фильтра
+-- попадают в общий пул вместе с настоящими предметами.
+local SKINS = {}
+local prefabskins = rawget(G, "PREFAB_SKINS")
+if type(prefabskins) == "table" then
+	for _, names in pairs(prefabskins) do
+		if type(names) == "table" then
+			for _, skin in pairs(names) do
+				if type(skin) == "string" then SKINS[skin] = true end
+			end
+		end
+	end
+end
 
 local GetInventoryItemAtlas = rawget(G, "GetInventoryItemAtlas")
 local GetInventoryItemAtlas_Internal = rawget(G, "GetInventoryItemAtlas_Internal")
+local pcall_fn = rawget(G, "pcall") or rawget(_G, "pcall") or pcall
 
 local function Blocked(name)
 	if BLOCKLIST[name] then return true end
+	if SKINS[name] then return true end
 	if name:find("_placer") or name:find("_fx") or name:find("fx_")
 		or name:find("blueprint") or name:find("_ghost") then
 		return true
@@ -19,15 +45,15 @@ end
 
 -- imagename уже содержит ".tex". second arg = no_fallback,
 -- иначе GetInventoryItemAtlas всегда вернёт inventoryimages4.xml.
--- Internal проверяет только 4 стандартных атласа и НЕ смотрит реестр скинов/модов
+-- Internal проверяет только 4 стандартных атласа; скины отсекаются выше через SKINS
 local function ResolveAtlas(imagename)
 	if type(imagename) ~= "string" then return nil end
 	if GetInventoryItemAtlas_Internal then
-		local ok, atlas = pcall(GetInventoryItemAtlas_Internal, imagename, true)
+		local ok, atlas = pcall_fn(GetInventoryItemAtlas_Internal, imagename, true)
 		return ok and atlas or nil
 	end
 	if not GetInventoryItemAtlas then return nil end
-	local ok, atlas = pcall(GetInventoryItemAtlas, imagename, true)
+	local ok, atlas = pcall_fn(GetInventoryItemAtlas, imagename, true)
 	return ok and atlas or nil
 end
 
