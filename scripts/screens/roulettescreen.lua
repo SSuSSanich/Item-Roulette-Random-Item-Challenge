@@ -74,12 +74,23 @@ local RouletteScreen = Class(Screen, function(self)
 	self.root:SetHAnchor(G.ANCHOR_MIDDLE)
 	self.root:SetScaleMode(G.SCALEMODE_PROPORTIONAL)
 
-	self.title = self.root:AddChild(Text(FONT_TITLE, 46, "Item Roulette", GOLD))
-	self.title:SetPosition(0, 255)
+	local title_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/title_plaque.xml")) and "images/ui/title_plaque.xml" or "images/global.xml"
+	local title_tex = title_atlas == "images/ui/title_plaque.xml" and "title_plaque.tex" or "square.tex"
+	self.title_bg = self.root:AddChild(Image(title_atlas, title_tex))
+	self.title_bg:SetPosition(0, 246)
+	if title_atlas == "images/global.xml" then
+		self.title_bg:SetSize(420, 74)
+		self.title_bg:SetTint(0.08, 0.08, 0.08, 0.72)
+	else
+		self.title_bg:SetSize(520, 130)
+	end
+
+	self.title = self.root:AddChild(Text(FONT_TITLE, 44, "Item Roulette", GOLD))
+	self.title:SetPosition(0, 252)
 
 	self.hint = self.root:AddChild(Text(FONT_BODY, 20,
 		"8 items from " .. tostring(#self.pool) .. "  •  SPIN or R", DIM))
-	self.hint:SetPosition(0, 218)
+	self.hint:SetPosition(0, 214)
 
 	-- Подсветка активного сегмента (позади иконок)
 	self.highlight = self.root:AddChild(Image("images/global.xml", "square.tex"))

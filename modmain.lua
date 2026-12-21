@@ -7,6 +7,8 @@ Assets = {
 	Asset("IMAGE", "images/ui/result_frame.tex"),
 	Asset("ATLAS", "images/ui/result_glow.xml"),
 	Asset("IMAGE", "images/ui/result_glow.tex"),
+	Asset("ATLAS", "images/ui/title_plaque.xml"),
+	Asset("IMAGE", "images/ui/title_plaque.tex"),
 }
 
 local function OpenRoulette()
