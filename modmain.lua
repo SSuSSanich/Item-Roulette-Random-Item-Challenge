@@ -1,5 +1,12 @@
 local G = GLOBAL
 
+Assets = {
+	Asset("ATLAS", "images/ui/result_frame.xml"),
+	Asset("IMAGE", "images/ui/result_frame.tex"),
+	Asset("ATLAS", "images/ui/result_glow.xml"),
+	Asset("IMAGE", "images/ui/result_glow.tex"),
+}
+
 local function OpenRoulette()
 	if G.TheNet and G.TheNet:IsDedicated() then return end
 
@@ -18,7 +25,9 @@ end)
 
 -- Кнопка в HUD, чтобы крутить прямо в игре
 AddClassPostConstruct("screens/playerhud", function(self)
-	local pcall_fn = rawget(G, "pcall") or pcall
+	local pcall_fn = rawget(G, "pcall") or rawget(_G, "pcall")
+	if type(pcall_fn) ~= "function" then return end
+
 	local ok, TEMPLATES = pcall_fn(G.require, "widgets/redux/templates")
 	if not ok or not TEMPLATES or not TEMPLATES.StandardButton then return end
 

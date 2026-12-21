@@ -22,7 +22,7 @@ end
 
 local GetInventoryItemAtlas = rawget(G, "GetInventoryItemAtlas")
 local GetInventoryItemAtlas_Internal = rawget(G, "GetInventoryItemAtlas_Internal")
-local pcall_fn = rawget(G, "pcall") or pcall
+local pcall_fn = rawget(G, "pcall") or rawget(_G, "pcall") or pcall
 
 local function Blocked(name)
 	if BLOCKLIST[name] then return true end

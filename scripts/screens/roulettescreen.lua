@@ -105,17 +105,26 @@ local RouletteScreen = Class(Screen, function(self)
 	self.result_root:SetPosition(0, -10)
 	self.result_root:Hide()
 
-	self.result_glow = self.result_root:AddChild(Image("images/global.xml", "square.tex"))
-	self.result_glow:SetSize(170, 170)
-	self.result_glow:SetTint(1, 0.82, 0.25, 0.18)
+	local frame_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/result_frame.xml")) and "images/ui/result_frame.xml" or "images/global.xml"
+	local frame_tex = frame_atlas == "images/ui/result_frame.xml" and "result_frame.tex" or "square.tex"
+	local glow_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/result_glow.xml")) and "images/ui/result_glow.xml" or "images/global.xml"
+	local glow_tex = glow_atlas == "images/ui/result_glow.xml" and "result_glow.tex" or "square.tex"
+
+	self.result_glow = self.result_root:AddChild(Image(glow_atlas, glow_tex))
+	self.result_glow:SetSize(190, 190)
+	if glow_atlas == "images/global.xml" then
+		self.result_glow:SetTint(1, 0.82, 0.25, 0.18)
+	end
 
 	self.result_bg = self.result_root:AddChild(Image("images/global.xml", "square.tex"))
-	self.result_bg:SetSize(132, 132)
-	self.result_bg:SetTint(0.08, 0.08, 0.08, 0.82)
+	self.result_bg:SetSize(118, 118)
+	self.result_bg:SetTint(0.08, 0.08, 0.08, 0.78)
 
-	self.result_frame = self.result_root:AddChild(Image("images/global.xml", "square.tex"))
-	self.result_frame:SetSize(138, 138)
-	self.result_frame:SetTint(1, 0.82, 0.28, 0.18)
+	self.result_frame = self.result_root:AddChild(Image(frame_atlas, frame_tex))
+	self.result_frame:SetSize(170, 170)
+	if frame_atlas == "images/global.xml" then
+		self.result_frame:SetTint(1, 0.82, 0.28, 0.18)
+	end
 
 	self.result_icon = self.result_root:AddChild(Image("images/global.xml", "square.tex"))
 	self.result_icon:SetSize(96, 96)
