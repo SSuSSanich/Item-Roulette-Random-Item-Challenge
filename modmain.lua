@@ -1,4 +1,6 @@
 local G = GLOBAL
+local rawget = rawget or G.rawget
+local type = type or G.type
 
 Assets = {
 	Asset("ATLAS", "images/ui/result_frame.xml"),

@@ -1,4 +1,12 @@
 local G = _G
+local rawget = rawget or G.rawget
+local type = type or G.type
+local pairs = pairs or G.pairs
+local ipairs = ipairs or G.ipairs
+local tostring = tostring or G.tostring
+local table = table or G.table
+local string = string or G.string
+local pcall = pcall or G.pcall
 
 local BLOCKLIST = {
 	blueprint = true,

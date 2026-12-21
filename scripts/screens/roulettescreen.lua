@@ -1,4 +1,14 @@
 local G = _G
+local rawget = rawget or G.rawget
+local type = type or G.type
+local pairs = pairs or G.pairs
+local ipairs = ipairs or G.ipairs
+local tostring = tostring or G.tostring
+local string = string or G.string
+local math = math or G.math
+local table = table or G.table
+local unpack = unpack or G.unpack or (table and table.unpack)
+local Class = Class or G.Class
 
 local Screen = G.require("widgets/screen")
 local Widget = G.require("widgets/widget")
