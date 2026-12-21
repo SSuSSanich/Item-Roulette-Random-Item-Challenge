@@ -88,9 +88,11 @@ local RouletteScreen = Class(Screen, function(self)
 	self.title = self.root:AddChild(Text(FONT_TITLE, 44, "Item Roulette", GOLD))
 	self.title:SetPosition(0, 252)
 
-	self.hint = self.root:AddChild(Text(FONT_BODY, 20,
+	self.hint = self.root:AddChild(Text(FONT_BODY, 18,
 		"8 items from " .. tostring(#self.pool) .. "  •  SPIN or R", DIM))
-	self.hint:SetPosition(0, 214)
+	self.hint:SetHAlign(G.ANCHOR_LEFT)
+	self.hint:SetVAlign(G.ANCHOR_BOTTOM)
+	self.hint:SetPosition(-430, -300)
 
 	-- Подсветка активного сегмента (позади иконок)
 	self.highlight = self.root:AddChild(Image("images/global.xml", "square.tex"))
@@ -151,8 +153,21 @@ local RouletteScreen = Class(Screen, function(self)
 	self.result_icon:SetSize(96, 96)
 	self.result_icon:SetClickable(false)
 
-	self.result_name = self.result_root:AddChild(Text(FONT_TITLE, 34, "", WHITE))
-	self.result_name:SetPosition(0, -92)
+	local name_atlas = (rawget(G, "softresolvefilepath") and G.softresolvefilepath("images/ui/title_plaque.xml")) and "images/ui/title_plaque.xml" or "images/global.xml"
+	local name_tex = name_atlas == "images/ui/title_plaque.xml" and "title_plaque.tex" or "square.tex"
+	self.result_name_bg = self.result_root:AddChild(Image(name_atlas, name_tex))
+	self.result_name_bg:SetPosition(0, -92)
+	self.result_name_bg._uses_plaque = (name_atlas == "images/ui/title_plaque.xml")
+	if not self.result_name_bg._uses_plaque then
+		self.result_name_bg:SetSize(260, 44)
+		self.result_name_bg:SetTint(0.08, 0.08, 0.08, 0.82)
+	else
+		self.result_name_bg:SetSize(320, 72)
+	end
+	self.result_name_bg:Hide()
+
+	self.result_name = self.result_root:AddChild(Text(FONT_TITLE, 30, "", WHITE))
+	self.result_name:SetPosition(0, -90)
 	self.result_name:Hide()
 
 	self.spinbtn = self.root:AddChild(TEMPLATES.StandardButton(
@@ -194,8 +209,17 @@ function RouletteScreen:ShowResult(slot)
 		self.result_icon:SetTint(0.35, 0.35, 0.35, 1)
 	end
 
-	self.result_name:SetString(PrettyName(slot.name))
+	local label = PrettyName(slot.name)
+	self.result_name:SetString(label)
 	self.result_name:SetColour(unpack(WHITE))
+	local w = self.result_name:GetRegionSize()
+	local bg_w = math.max(220, math.min(420, (w or 120) + 70))
+	if self.result_name_bg._uses_plaque then
+		self.result_name_bg:SetSize(bg_w + 60, 72)
+	else
+		self.result_name_bg:SetSize(bg_w, 44)
+	end
+	self.result_name_bg:Show()
 	self.result_name:Show()
 
 	self.result_root:Show()
@@ -222,6 +246,7 @@ end
 function RouletteScreen:HideResult()
 	self.result_root:Hide()
 	self.result_root:SetScale(1)
+	if self.result_name_bg then self.result_name_bg:Hide() end
 	self.result_name:Hide()
 end
 
