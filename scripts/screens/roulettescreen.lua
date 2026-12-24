@@ -49,20 +49,14 @@ local RouletteScreen = Class(Screen, function(self)
 
 	self.tasks = {}
 	self.pool = BuildPool()
-
-	-- Как в Scavenger: один shuffle на открытие экрана, первые 8 слотов фиксируются.
-	for i = #self.pool, 2, -1 do
-		local j = math.random(i)
-		self.pool[i], self.pool[j] = self.pool[j], self.pool[i]
-	end
-
 	self.slots = {}
 	for i = 1, 8 do
-		self.slots[i] = self.pool[i] or { name = "twigs", image = "twigs.tex" }
+		self.slots[i] = { name = "twigs", image = "twigs.tex" }
 	end
 
 	self.spinning = false
 	self.current = 1
+	self.revealed = false
 
 	-- Затемнение фона
 	self.black = self:AddChild(Image("images/global.xml", "square.tex"))
@@ -116,13 +110,9 @@ local RouletteScreen = Class(Screen, function(self)
 		icon:SetPosition(x, y)
 		icon:SetClickable(false)
 
-		local tex = self.slots[i].image
-		local atlas = ResolveAtlas(tex)
-		if atlas then
-			icon:SetTexture(atlas, tex)
-		else
-			icon:SetTint(0.35, 0.35, 0.35, 1)
-		end
+		icon:SetTexture("images/global.xml", "square.tex")
+		icon:SetTint(0.18, 0.18, 0.18, 0.85)
+		icon:SetScale(0.9)
 
 		table.insert(self.icons, { icon = icon, x = x, y = y })
 	end
@@ -193,6 +183,91 @@ function RouletteScreen:SetHighlight(index)
 	self.highlight:SetPosition(slot.x, slot.y)
 end
 
+function RouletteScreen:SetSlotIcon(index, item, dim)
+	local slot = self.icons[index]
+	if not slot or not item then return end
+	local tex = item.image
+	local atlas = ResolveAtlas(tex)
+	if atlas then
+		slot.icon:SetTexture(atlas, tex)
+		slot.icon:SetTint(1, 1, 1, dim and 0.45 or 1)
+	else
+		slot.icon:SetTexture("images/global.xml", "square.tex")
+		slot.icon:SetTint(0.35, 0.35, 0.35, 1)
+	end
+end
+
+function RouletteScreen:ClearSlots()
+	for i, slot in ipairs(self.icons) do
+		slot.icon:SetTexture("images/global.xml", "square.tex")
+		slot.icon:SetTint(0.18, 0.18, 0.18, 0.85)
+		slot.icon:SetScale(0.9)
+	end
+end
+
+function RouletteScreen:PickSlots()
+	local copy = {}
+	for i, item in ipairs(self.pool) do copy[i] = item end
+	for i = #copy, 2, -1 do
+		local j = math.random(i)
+		copy[i], copy[j] = copy[j], copy[i]
+	end
+	local picked = {}
+	for i = 1, 8 do
+		picked[i] = copy[i] or { name = "twigs", image = "twigs.tex" }
+	end
+	return picked
+end
+
+function RouletteScreen:RandomPoolItem()
+	if #self.pool == 0 then return { name = "twigs", image = "twigs.tex" } end
+	return self.pool[math.random(#self.pool)]
+end
+
+function RouletteScreen:RevealSlot(index, final_item, done)
+	local slot = self.icons[index]
+	if not slot then if done then done() end return end
+	local flashes = 4
+	local flash_delay = 0.06
+	for f = 1, flashes do
+		self:Schedule(function()
+			if not self.inst:IsValid() then return end
+			self:SetSlotIcon(index, self:RandomPoolItem(), true)
+			slot.icon:SetScale(0.95)
+		end, (f - 1) * flash_delay)
+	end
+	self:Schedule(function()
+		if not self.inst:IsValid() then return end
+		self.slots[index] = final_item
+		self:SetSlotIcon(index, final_item, false)
+		slot.icon:SetScale(1.18)
+		G.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
+		self:Schedule(function()
+			if not self.inst:IsValid() then return end
+			slot.icon:SetScale(1.0)
+			if done then done() end
+		end, 0.06)
+	end, flashes * flash_delay)
+end
+
+function RouletteScreen:DealSlots(done)
+	local picked = self:PickSlots()
+	local i = 0
+	local function Next()
+		if not self.inst:IsValid() then return end
+		i = i + 1
+		if i > 8 then
+			self.revealed = true
+			if done then done() end
+			return
+		end
+		self:RevealSlot(i, picked[i], function()
+			self:Schedule(Next, 0.03)
+		end)
+	end
+	Next()
+end
+
 function RouletteScreen:Schedule(fn, delay)
 	local task
 	task = self.inst:DoTaskInTime(delay, function()
@@ -260,38 +335,47 @@ function RouletteScreen:StartSpin()
 	self.spinning = true
 	self.spinbtn:Disable()
 	self:HideResult()
+	self:ClearSlots()
+	self.revealed = false
 
-	-- Победитель и число шагов рандомятся заранее; старт считаем так,
-	-- чтобы после steps шагов подсветка гарантировано остановилась на target.
-	local target = math.random(8)
-	local steps = 32 + math.random(0, 7)
-	local index = ((target - steps - 1) % 8) + 1
-	local step = 0
-
-	local function Tick()
+	local function StartWheel()
 		if not self.inst:IsValid() then return end
+		-- Победитель и число шагов рандомятся заранее; старт считаем так,
+		-- чтобы после steps шагов подсветка гарантировано остановилась на target.
+		local target = math.random(8)
+		local steps = 32 + math.random(0, 7)
+		local index = ((target - steps - 1) % 8) + 1
+		local step = 0
 
-		step = step + 1
-		index = (index % 8) + 1
-		self:SetHighlight(index)
+		local function Tick()
+			if not self.inst:IsValid() then return end
 
-		if step % 2 == 0 then
-			G.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
+			step = step + 1
+			index = (index % 8) + 1
+			self:SetHighlight(index)
+
+			if step % 2 == 0 then
+				G.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
+			end
+
+			if step >= steps then
+				self.spinning = false
+				self.spinbtn:Enable()
+				self:ShowResult(self.slots[index])
+				G.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/research_available")
+				return
+			end
+
+			local p = step / steps
+			self:Schedule(Tick, 0.03 + p * p * 0.30)
 		end
 
-		if step >= steps then
-			self.spinning = false
-			self.spinbtn:Enable()
-			self:ShowResult(self.slots[index])
-			G.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/research_available")
-			return
-		end
-
-		local p = step / steps
-		self:Schedule(Tick, 0.03 + p * p * 0.30)
+		self:Schedule(Tick, 0.05)
 	end
 
-	self:Schedule(Tick, 0.05)
+	self:DealSlots(function()
+		self:Schedule(StartWheel, 0.18)
+	end)
 end
 
 function RouletteScreen:OnControl(control, down)
